@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Backup noturno do home lab (timer homelab-backup, 04:30): configs dos serviços + .env + compose
 # num .tar.gz no HD (D:\Homelab\backups), guardando os 7 mais novos. Fica de fora o que se refaz
-# sozinho: caches, metadados e imagens do Jellyfin, transcodes, logs, capas e snapshots do Frigate.
+# sozinho: caches, metadados e imagens do Jellyfin, transcodes, logs e capas.
 # Também copia os backups diários da Casa Local (.data) para o mesmo HD.
 # Os bancos SQLite saem também em sqlite-consistente/ (API de backup do SQLite, coerente mesmo com o
 # serviço gravando): para restaurar, use esses no lugar dos .db copiados vivos.
@@ -20,9 +20,9 @@ trap 'rm -rf "$snap"' EXIT
 python3 - "$CONFIG" "$snap/sqlite-consistente" <<'PY'
 import pathlib, sqlite3, sys
 src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-skip = {"cache", "repos", "frigate-media", "Backups", "model_cache"}
+skip = {"cache", "repos", "Backups"}
 for db in sorted(p for ext in ("*.db", "*.sqlite", "*.sqlite3") for p in src.rglob(ext)):
-    # Nem todo .db é SQLite (ex.: frigate/backup.db vazio): esses seguem só na cópia normal.
+    # Nem todo .db é SQLite (ex.: um .db vazio): esses seguem só na cópia normal.
     if skip & set(db.relative_to(src).parts) or db.open("rb").read(16) != b"SQLite format 3\x00":
         continue
     out = dst / db.relative_to(src)
@@ -38,7 +38,7 @@ tar --create --gzip --file "$tmp" \
     --exclude='jellyfin/cache' --exclude='jellyfin/data/metadata' --exclude='jellyfin/metadata' \
     --exclude='jellyfin/data/subtitles' --exclude='jellyfin/data/trickplay' --exclude='*/transcodes' \
     --exclude='*/log' --exclude='*/logs' --exclude='*.log' --exclude='*/MediaCover' \
-    --exclude='frigate-media' --exclude='frigate/model_cache' --exclude='*/Backups' \
+    --exclude='*/Backups' \
     --exclude='configarr/repos' --exclude='*/cache' \
     -C "$CONFIG" . \
     -C "$snap" sqlite-consistente \

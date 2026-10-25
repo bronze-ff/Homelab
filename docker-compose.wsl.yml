@@ -7,7 +7,7 @@
 #        ${CONFIG_PATH}/<app> -> /config (ext4 dentro do disco virtual do WSL, no SSD E:;
 #                                         evita o "database is locked" do SQLite no 9p)
 #
-# Modo jogo da Casa Local: os serviços pesados param (mídia, downloads, Frigate) e os leves
+# Modo jogo da Casa Local: os serviços pesados param (mídia, downloads) e os leves
 # de aviso e monitoramento continuam (ntfy, Uptime Kuma, Diun, Dozzle, openGym); ao sair, `docker compose up -d` traz tudo de volta.
 # Portas publicadas no Windows pelo modo de rede "mirrored" do WSL (ver WSL.md). As web ficam só no
 # 127.0.0.1 (mirrored exporia na LAN); o acesso de fora é pelo Tailscale Serve, só no tailnet.
@@ -392,38 +392,4 @@ services:
       - "53:53/udp"
       - "3053:3000"
     mem_limit: 200m
-    restart: unless-stopped
-
-  # ================== Câmeras inteligentes ==================
-  # ---------------- Frigate (pessoas, carros e rostos na RTX) ----------------
-  # Só detecção: o DVR continua gravando. Lê o RTSP direto do DVR (credenciais FRIGATE_DVR_* no
-  # .env); rede do host para a Casa Local falar com a API interna em 127.0.0.1:5000. API interna só em 127.0.0.1:5000 (a Casa Local usa); painel com
-  # login em https://<pc>:8971. Para no modo jogo (usa a GPU).
-  frigate:
-    image: ghcr.io/blakeblackshear/frigate:0.18.2-tensorrt
-    container_name: frigate
-    network_mode: host
-    shm_size: "512mb"
-    environment:
-      TZ: ${TZ}
-      NVIDIA_VISIBLE_DEVICES: all
-      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
-      FRIGATE_DVR_USER: ${FRIGATE_DVR_USER}
-      FRIGATE_DVR_PASS: ${FRIGATE_DVR_PASS}
-      FRIGATE_DVR_HOST: ${FRIGATE_DVR_HOST}
-    volumes:
-      - ${CONFIG_PATH}/frigate:/config
-      - ${CONFIG_PATH}/frigate-media:/media/frigate
-      - type: tmpfs
-        target: /tmp/cache
-        tmpfs:
-          size: 500000000
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu, video]
-    mem_limit: 3g
     restart: unless-stopped
