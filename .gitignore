@@ -32,3 +32,6 @@ desktop.ini
 
 # Segredos: NUNCA versionar o .env (senhas/tokens reais). Use .env.example.
 .env
+
+# Snapshots de manutenção (bancos e configs com chaves)
+.codex-maintenance/

@@ -1,0 +1,6 @@
+[Unit]
+Description=Avisa no celular (ntfy, tópico casa-sistema) que %i falhou
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/curl -fsS -m 20 -H "Title: Home lab: %i falhou" -H "Priority: 4" -H "Tags: warning" -d "Detalhes: journalctl -u %i" http://127.0.0.1:2586/casa-sistema
