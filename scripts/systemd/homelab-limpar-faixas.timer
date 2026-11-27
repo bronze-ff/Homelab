@@ -1,0 +1,9 @@
+[Unit]
+Description=Limpa faixas dos arquivos novos da biblioteca a cada 30 minutos
+
+[Timer]
+OnCalendar=*-*-* *:05,35:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

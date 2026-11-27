@@ -1,0 +1,12 @@
+[Unit]
+Description=Limpa faixas de áudio e legenda que não são do idioma original nem pt-BR (sem recodificar)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=filippe
+Nice=15
+IOSchedulingClass=idle
+ExecStart=/usr/bin/python3 -B /home/filippe/homelab/scripts/limpar-faixas.py --aplicar
+TimeoutStartSec=infinity
