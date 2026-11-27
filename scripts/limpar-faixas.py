@@ -73,7 +73,15 @@ def limpar(caminho, ol, aplicar):
         subprocess.run(["docker", "exec", "jellyfin", "rm", "-f", tmp])
         return "ERRO ffmpeg: " + r.stderr.strip()[-200:]
     n = json.loads(subprocess.run(FP + ["-v", "error", "-print_format", "json", "-show_streams", "-show_format", tmp], capture_output=True, text=True).stdout)
-    dur0, dur1 = float(d["format"].get("duration") or 0), float(n["format"].get("duration") or 0)
+    # compara a duração do vídeo, não a do arquivo: tirar uma faixa de áudio mais longa encurta o arquivo sem perder vídeo
+    def vdur(probe):
+        v = next((x for x in probe["streams"] if x["codec_type"] == "video"), {})
+        if v.get("duration"): return float(v["duration"])
+        t = v.get("tags", {}).get("DURATION") or v.get("tags", {}).get("DURATION-eng")
+        if t:
+            h, m, sec = t.split(":"); return int(h) * 3600 + int(m) * 60 + float(sec)
+        return float(probe["format"].get("duration") or 0)
+    dur0, dur1 = vdur(d), vdur(n)
     cnt = lambda s, t: sum(1 for x in s["streams"] if x["codec_type"] == t)
     ok = abs(dur0 - dur1) < 2 and cnt(n, "video") == cnt(d, "video") and cnt(n, "audio") == len(ma) and cnt(n, "subtitle") == len(ml)
     if not ok:
