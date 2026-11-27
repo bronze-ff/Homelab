@@ -12,8 +12,10 @@ Sem --aplicar só mostra o que faria.
 """
 import json, os, re, subprocess, sys, time, urllib.request
 
-FF = ["docker", "exec", "jellyfin", "/usr/lib/jellyfin-ffmpeg/ffmpeg"]
-FP = ["docker", "exec", "jellyfin", "/usr/lib/jellyfin-ffmpeg/ffprobe"]
+# roda como o usuário 1000 (o mesmo do Radarr, Sonarr e Jellyfin), para o arquivo novo não ficar com dono root
+DX = ["docker", "exec", "-u", "1000:1000", "jellyfin"]
+FF = DX + ["/usr/lib/jellyfin-ffmpeg/ffmpeg"]
+FP = DX + ["/usr/lib/jellyfin-ffmpeg/ffprobe"]
 HOST = "/mnt/d/Homelab/media"          # /media do container = esta pasta no WSL
 ESTADO = os.path.expanduser("~/.local/state/limpar-faixas.json")
 POR = {"por", "pob", "pt", "ptb", "pt-br"}
@@ -61,16 +63,18 @@ def limpar(caminho, ol, aplicar):
     if not sai: return "ja limpo"
     desc = f"sai {len(sai)} ({', '.join(x['codec_type'][0] + ':' + x.get('tags', {}).get('language', 'und') for x in sai[:8])}{'...' if len(sai) > 8 else ''})"
     if not aplicar: return "faria: " + desc
-    base, ext = os.path.splitext(caminho)
-    tmp = base + ".limpando" + ext
+    pasta, nome = os.path.split(caminho)
+    ext = os.path.splitext(nome)[1].lower()
+    # temporário oculto e sem extensão de vídeo: Bazarr, Radarr e Jellyfin não o tratam como mídia
+    tmp = os.path.join(pasta, "." + nome + ".limpando.tmp")
+    formato = {".mkv": "matroska", ".mp4": "mp4", ".m4v": "mp4", ".avi": "avi"}.get(ext, "matroska")
     mapas = ["-map", "0:v"] + sum((["-map", f"0:{x['index']}"] for x in ma + ml), []) + ["-map", "0:t?"]
     # o primeiro áudio mantido vira o padrão; legendas sem padrão (o Jellyfin escolhe pela preferência do usuário)
     disp = ["-disposition:a", "0", "-disposition:a:0", "default", "-disposition:s", "0"]
-    cmd = FF + ["-v", "error", "-nostdin", "-y", "-i", caminho] + mapas + ["-map_metadata", "0", "-map_chapters", "0", "-c", "copy"] + disp + [tmp]
+    cmd = FF + ["-v", "error", "-nostdin", "-y", "-i", caminho] + mapas + ["-map_metadata", "0", "-map_chapters", "0", "-c", "copy"] + disp + ["-f", formato, tmp]
     r = subprocess.run(["nice", "-n", "15", "ionice", "-c3"] + cmd, capture_output=True, text=True)
-    host_tmp = tmp.replace("/media", HOST, 1)
     if r.returncode != 0:
-        subprocess.run(["docker", "exec", "jellyfin", "rm", "-f", tmp])
+        subprocess.run(DX + ["rm", "-f", tmp])
         return "ERRO ffmpeg: " + r.stderr.strip()[-200:]
     n = json.loads(subprocess.run(FP + ["-v", "error", "-print_format", "json", "-show_streams", "-show_format", tmp], capture_output=True, text=True).stdout)
     # compara a duração do vídeo, não a do arquivo: tirar uma faixa de áudio mais longa encurta o arquivo sem perder vídeo
@@ -85,9 +89,9 @@ def limpar(caminho, ol, aplicar):
     cnt = lambda s, t: sum(1 for x in s["streams"] if x["codec_type"] == t)
     ok = abs(dur0 - dur1) < 2 and cnt(n, "video") == cnt(d, "video") and cnt(n, "audio") == len(ma) and cnt(n, "subtitle") == len(ml)
     if not ok:
-        subprocess.run(["docker", "exec", "jellyfin", "rm", "-f", tmp])
+        subprocess.run(DX + ["rm", "-f", tmp])
         return f"ERRO conferencia: dur {dur0:.0f}->{dur1:.0f} audio {cnt(n,'audio')}/{len(ma)} leg {cnt(n,'subtitle')}/{len(ml)}"
-    subprocess.run(["docker", "exec", "jellyfin", "mv", "-f", tmp, caminho], check=True)
+    subprocess.run(DX + ["mv", "-f", tmp, caminho], check=True)
     return f"limpo: {desc} | {int(d['format']['size'])/2**30:.2f}->{int(n['format']['size'])/2**30:.2f}GB"
 
 def main():
