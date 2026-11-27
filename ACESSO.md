@@ -8,21 +8,22 @@
 
 ## 🌐 Endereços de acesso
 
-| Serviço | Local (neste PC) | Remoto (Tailscale) |
-|---|---|---|
-| **Homarr** (dashboard) | http://localhost:7575 | http://100.124.35.68:7575 |
-| **Jellyfin** (streaming) | http://localhost:8096 | http://100.124.35.68:8096 |
-| **Jellyseerr** (pedidos) | http://localhost:5055 | http://100.124.35.68:5055 |
-| **Radarr** (filmes) | http://localhost:7878 | http://100.124.35.68:7878 |
-| **Sonarr** (séries) | http://localhost:8989 | http://100.124.35.68:8989 |
-| **Prowlarr** (indexadores) | http://localhost:9696 | http://100.124.35.68:9696 |
-| **Bazarr** (legendas) | http://localhost:6767 | http://100.124.35.68:6767 |
-| **qBittorrent** (download) | http://localhost:8080 | http://100.124.35.68:8080 |
-| **Portainer** (containers) | http://localhost:9000 | http://100.124.35.68:9000 |
-| **Flaresolverr** | http://localhost:8191 | (uso interno) |
+Pelo Tailscale (HTTPS, só para aparelhos logados na tailnet; conferidos em 27/11/2026).
+Neste PC, cada serviço também responde em `http://127.0.0.1:<porta>`.
 
-> IP do Tailscale deste PC: **100.124.35.68** (acesse de qualquer dispositivo
-> logado na sua conta Tailscale).
+| Serviço | Link (Tailscale) | Porta local |
+|---|---|---|
+| **Jellyfin** (filmes e séries) | https://desktop-g24pt0k.tail634fb2.ts.net/jellyfin | 8096 |
+| **Seerr** (pedidos) | https://desktop-g24pt0k.tail634fb2.ts.net:8446 | 5055 |
+| **qBittorrent** (downloads) | https://desktop-g24pt0k.tail634fb2.ts.net:8448 | 8090 |
+| **Radarr** (filmes) | https://desktop-g24pt0k.tail634fb2.ts.net:8449 | 7878 |
+| **Sonarr** (séries) | https://desktop-g24pt0k.tail634fb2.ts.net:8450 | 8989 |
+| **Prowlarr** (indexadores) | https://desktop-g24pt0k.tail634fb2.ts.net:8451 | 9696 |
+| **Bazarr** (legendas) | https://desktop-g24pt0k.tail634fb2.ts.net:8452 | 6767 |
+| **Filebrowser** (arquivos) | https://desktop-g24pt0k.tail634fb2.ts.net:8453 | 8081 |
+
+Homarr, Portainer e Flaresolverr não estão mais no homelab. O IP antigo `100.124.35.68` não vale mais.
+O painel Casa Local roda no Debian, não aqui.
 
 ---
 
@@ -164,7 +165,7 @@ Dentro da rede Docker os serviços se enxergam pelo **nome**, não por localhost
 # 🧪 Como testar o fluxo completo
 1. No **Jellyseerr** (ou direto no Radarr), peça um filme escolhendo o perfil
    **Dublado PT-BR**.
-2. Veja o download aparecer no **qBittorrent** (`:8080`).
+2. Veja o download aparecer no **qBittorrent** (`:8090`).
 3. Ao concluir, o Radarr importa para `D:\Media\data\media\movies` (hardlink).
 4. O **Bazarr** baixa a legenda PT-BR automaticamente.
 5. O filme aparece no **Jellyfin** (`:8096`) pronto para assistir.

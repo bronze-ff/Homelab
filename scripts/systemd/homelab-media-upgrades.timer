@@ -1,0 +1,10 @@
+[Unit]
+Description=Verifica melhorias de filmes, séries e animes a cada 12 horas
+
+[Timer]
+OnCalendar=*-*-* 08,20:00:00 America/Sao_Paulo
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

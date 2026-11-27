@@ -1,0 +1,10 @@
+[Unit]
+Description=Busca melhorias de qualidade para filmes, séries e animes monitorados
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=filippe
+ExecStart=/usr/bin/python3 -B /home/filippe/homelab/scripts/buscar-melhorias.py
+TimeoutStartSec=5min

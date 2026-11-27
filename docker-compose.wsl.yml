@@ -40,7 +40,7 @@ services:
   # Toolkit no WSL (WSL.md). Sem ele, comente o bloco "deploy".
   jellyfin:
     <<: *linuxserver
-    image: lscr.io/linuxserver/jellyfin:latest@sha256:799509f8ef3be7037478699cc6fd14d19dd75faac5e474ed219e98ae78a5b3e4
+    image: lscr.io/linuxserver/jellyfin:latest@sha256:1c60c32d1de1529cc58ea6c7879dd47f89d0d88082b085a66214243de3150b5c
     container_name: jellyfin
     healthcheck: {<<: *health, test: ["CMD", "curl", "-fs", "http://localhost:8096/jellyfin/health"]}
     environment:
@@ -74,8 +74,9 @@ services:
     volumes:
       - ${CONFIG_PATH}/qbittorrent:/config
       - ${MEDIA_PATH}:/media
+      - /home/filippe/torrents-wsl:/downloads   # downloads grandes no ext4 do WSL (no D via 9p o NTFS preenche zeros e o resume quebra)
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8090:8080"
       - "6881:6881"
       - "6881:6881/udp"
     mem_limit: 1g
@@ -83,7 +84,7 @@ services:
   # ---------------- Prowlarr (indexadores) ----------------
   prowlarr:
     <<: *linuxserver
-    image: lscr.io/linuxserver/prowlarr:latest@sha256:f9151e5bc1025c6d0a630d503210cdcb6bb55a7cc098562609d96a408d838902
+    image: lscr.io/linuxserver/prowlarr:latest@sha256:2806c9b763810589c42157730d547c293639e55c7610e9f5069314854639ec48
     container_name: prowlarr
     healthcheck: {<<: *health, test: ["CMD", "curl", "-fs", "http://localhost:9696/ping"]}
     # DNS público: o DNS do provedor bloqueia alguns indexadores ("Name does not resolve").
@@ -111,7 +112,7 @@ services:
   # ---------------- Radarr (filmes) ----------------
   radarr:
     <<: *linuxserver
-    image: lscr.io/linuxserver/radarr:latest@sha256:ea6822c956d26db648b237919f41340318f32e5b7dcc4ba702cf256a0f5f3c12
+    image: lscr.io/linuxserver/radarr:latest@sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7
     container_name: radarr
     healthcheck: {<<: *health, test: ["CMD", "curl", "-fs", "http://localhost:7878/ping"]}
     volumes:

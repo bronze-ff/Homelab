@@ -29,7 +29,7 @@ fica disponível para **assistir** no Jellyfin. Tudo acessível de fora via
 | **Sonarr** | http://localhost:8989 | Gerencia séries **e anime** |
 | **Prowlarr** | http://localhost:9696 | Indexadores (busca) |
 | **Bazarr** | http://localhost:6767 | Legendas PT-BR |
-| **qBittorrent** | http://localhost:8080 | Cliente de download |
+| **qBittorrent** | http://localhost:8090 | Cliente de download |
 | **Flaresolverr** | http://localhost:8191 | Bypass Cloudflare |
 | **Portainer** | http://localhost:9000 | Gerência dos containers |
 | Watchtower | — | Auto-update (3h da manhã) |
@@ -141,7 +141,7 @@ Todos devem aparecer como **running**. Pronto — agora é a configuração de c
 
 ## 4️⃣ Configuração pós-deploy (na ordem)
 
-### 4.1 qBittorrent — http://localhost:8080
+### 4.1 qBittorrent — http://localhost:8090
 1. A senha temporária do admin aparece no log:
    ```powershell
    docker compose logs qbittorrent | Select-String "password"
@@ -421,3 +421,29 @@ Descomente no `docker-compose.yml` se quiser:
 - **Indexadores privados** podem exigir cadastro/convite — não há como automatizar
   sem suas credenciais.
 - Nunca exponha as portas direto na internet (port-forward). Use **Tailscale**.
+
+## Melhorias automáticas de filmes, séries e animes (27/10/2026)
+
+O timer `homelab-media-upgrades.timer` executa `scripts/buscar-melhorias.py` às 08h e 20h (America/Sao_Paulo), com atraso aleatório de até cinco minutos e recuperação de execução perdida ao ligar o WSL. Substitui o antigo timer exclusivo do Resident Evil e complementa o RSS nativo, inclusive para fontes sem RSS, como Torrentio.
+
+A rotina consulta a lista nativa **Wanted / Cutoff Unmet** do Radarr e do Sonarr. Processa até cinco filmes e vinte episódios por execução, priorizando os menos recentemente pesquisados. A paginação inclui toda a biblioteca; os próximos lotes avançam conforme o serviço registra as buscas. Séries e animes usam os IDs nativos de episódios do Sonarr, que cuida da numeração e busca apropriada de cada tipo. Novos títulos cadastrados e monitorados entram automaticamente quando têm arquivo abaixo da meta; não há lista fixa de títulos no script.
+
+Só procura melhorias de arquivos existentes, monitorados e cujo perfil permite upgrades. Filmes aguardam a disponibilidade de lançamento indicada no Radarr; episódios precisam ter data de exibição já passada e série monitorada. Títulos na fila são adiados (no Sonarr, a série inteira enquanto houver download). Se já há uma busca em andamento no serviço, ele aguarda a próxima execução. Ao atingir a meta de qualidade, o item sai da lista nativa. A preferência por áudio/legenda e a substituição após download completo continuam nas regras nativas dos aplicativos. Melhorias apenas de idioma ou pontuação continuam disponíveis pelo RSS e não ampliam a lista de qualidade do script.
+
+Todos os três perfis atuais permitem upgrades no Radarr e no Sonarr. No Sonarr, os perfis 8 e 9 foram habilitados e a meta foi elevada de HDTV 1080p para Blu-ray 1080p; no perfil padrão 10, WEB/Blu-ray 1080p continuam equivalentes, preservando a preferência por dual PT-BR. Qualidades de cinema/SD continuam desabilitadas nos perfis. O script respeita futuras decisões de desativar monitoramento ou upgrades.
+
+Verificar: `systemctl list-timers homelab-media-upgrades.timer` e `journalctl -u homelab-media-upgrades.service`.
+
+Testar sem downloads: `python3 -B scripts/test_buscar_melhorias.py`.
+
+Desativar a busca adicional: `sudo systemctl disable --now homelab-media-upgrades.timer`. O RSS nativo permanece funcionando.
+
+### Cópia atual de Resident Evil
+
+Conforme a avaliação do usuário, a cópia de Resident Evil (2026), IMDb `tt35538033`, foi corrigida de WEB-DL 1080p para CAM. O arquivo foi preservado e renomeado pela API nativa. O lançamento `Resident Evil 2026.1080p.WEB-DL.AAC.x264-rothebehap` foi marcado como falho. O formato personalizado `Bloquear copia rothebehap 2026 e resumos` (45), com pontuação -10000 no perfil 10, impede que a cópia ruim e os vídeos de resumo reapareçam por outra fonte.
+
+O Catálogo BeTor retornava o filme de 2002 com IDs da página do filme de 2026. A definição local `~/homelab-config/prowlarr/Definitions/Custom/catalogo-betor.yml` mantém a consulta e filtro de página pelo IMDb, mas deixou de anunciar esses IDs como identidade de cada torrent. O Radarr passou a rejeitar a edição de 2002 pelo título/ano. O download incorreto iniciado na primeira validação foi cancelado antes da importação.
+
+Em 27/10, o Radarr ainda indicava `isAvailable=false`, com lançamento digital cadastrado para 03/11/2026. A rotina geral inclui esse filme e verifica novamente a disponibilidade. Essa data depende dos metadados do Radarr.
+
+Backups anteriores e evidências: diretórios privados `.codex-maintenance/resident-upgrade-20261027/` e `.codex-maintenance/general-upgrades-20261027/`. Não incluem cópias dos vídeos. A qualidade é identificada pelos metadados e nomes dos lançamentos; não há análise visual automática para detectar vídeo de cinema anunciado falsamente como WEB/Blu-ray.

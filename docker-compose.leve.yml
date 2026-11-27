@@ -1,0 +1,29 @@
+# Camada "leve" do PC de casa (14/11/2026): só a pilha de mídia roda aqui, com teto de CPU e RAM
+# para não atrapalhar jogo e trabalho. Os serviços leves (ntfy, Uptime Kuma, Diun, Dozzle, Actual,
+# openGym) rodam no servidor debian; aqui ficam no perfil "debian" e não sobem.
+# Ativo pelo .env: COMPOSE_FILE=docker-compose.wsl.yml:docker-compose.leve.yml
+# Além disso o WSL inteiro tem teto de 4 threads / 4 GB (.wslconfig) e roda em prioridade baixa no Windows.
+# cpu_shares baixo = cede a CPU primeiro quando o WSL está disputado (padrão 1024).
+services:
+  jellyfin:        {cpus: 3.0,  mem_limit: 1536m}                 # interativo; transcode vai pra NVENC da RTX
+  qbittorrent:     {cpus: 1.0,  cpu_shares: 256, mem_limit: 768m}
+  prowlarr:        {cpus: 0.5,  cpu_shares: 256, mem_limit: 300m}
+  radarr:          {cpus: 0.75, cpu_shares: 256, mem_limit: 450m}
+  sonarr:          {cpus: 0.75, cpu_shares: 256, mem_limit: 450m}
+  bazarr:          {cpus: 0.5,  cpu_shares: 256, mem_limit: 450m}
+  seerr:           {cpus: 2.0,  mem_limit: 512m}  # interativo (Next.js renderiza no servidor); com 1.0 era freado
+  filebrowser:     {cpus: 0.5,  cpu_shares: 512, mem_limit: 150m}
+
+  # Desligados em 14/11/2026: FlareSolverr só servia ao 1337x (fora do ar, desativado no Prowlarr) e o
+  # Unpackerr extraía downloads compactados, que agora são bloqueados (formato "Compactado ou com senha").
+  # Religar: tirar a linha e `docker compose up -d <serviço>`.
+  flaresolverr:    {profiles: [desligado]}
+  unpackerr:       {profiles: [desligado]}
+
+  ntfy:            {profiles: [debian]}
+  uptime-kuma:     {profiles: [debian]}
+  diun:            {profiles: [debian]}
+  dozzle:          {profiles: [debian]}
+  actual:          {profiles: [debian]}
+  opengym-api:     {profiles: [debian]}
+  opengym-web:     {profiles: [debian]}
