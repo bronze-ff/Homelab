@@ -40,7 +40,7 @@ services:
   # Toolkit no WSL (WSL.md). Sem ele, comente o bloco "deploy".
   jellyfin:
     <<: *linuxserver
-    image: lscr.io/linuxserver/jellyfin:latest@sha256:1c60c32d1de1529cc58ea6c7879dd47f89d0d88082b085a66214243de3150b5c
+    image: lscr.io/linuxserver/jellyfin:latest@sha256:56ebae1f05cf14eee21da9321bc7e00f68c3522ac47091adb38b6104182710b9
     container_name: jellyfin
     healthcheck: {<<: *health, test: ["CMD", "curl", "-fs", "http://localhost:8096/jellyfin/health"]}
     environment:
@@ -64,7 +64,7 @@ services:
   # ---------------- qBittorrent (download) ----------------
   qbittorrent:
     <<: *linuxserver
-    image: lscr.io/linuxserver/qbittorrent:latest@sha256:97333cc1ccf903e0bbcd8eb67e3332e4970e9c1ecabe145e499e9c0847ebcaed
+    image: lscr.io/linuxserver/qbittorrent:latest@sha256:28815c59056685ecaa8a5daa56c632912093f834268f29763bb51c48600167fc
     container_name: qbittorrent
     healthcheck: {<<: *health, test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:8080/"]}
     environment:
@@ -84,7 +84,7 @@ services:
   # ---------------- Prowlarr (indexadores) ----------------
   prowlarr:
     <<: *linuxserver
-    image: lscr.io/linuxserver/prowlarr:latest@sha256:2806c9b763810589c42157730d547c293639e55c7610e9f5069314854639ec48
+    image: lscr.io/linuxserver/prowlarr:latest@sha256:1aa1afd6c10534389d0659d61108d9a5a983dff0e7e03e39c93b53a64c2df0e0
     container_name: prowlarr
     healthcheck: {<<: *health, test: ["CMD", "curl", "-fs", "http://localhost:9696/ping"]}
     # DNS público: o DNS do provedor bloqueia alguns indexadores ("Name does not resolve").
@@ -112,7 +112,7 @@ services:
   # ---------------- Radarr (filmes) ----------------
   radarr:
     <<: *linuxserver
-    image: lscr.io/linuxserver/radarr:latest@sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7
+    image: lscr.io/linuxserver/radarr:latest@sha256:07d984c203ea7f124d7382cf8155b3a84737f2d7877447259c9d20b69702d994
     container_name: radarr
     healthcheck: {<<: *health, test: ["CMD", "curl", "-fs", "http://localhost:7878/ping"]}
     volumes:
@@ -125,7 +125,7 @@ services:
   # ---------------- Sonarr (séries + anime) ----------------
   sonarr:
     <<: *linuxserver
-    image: lscr.io/linuxserver/sonarr:latest@sha256:44b06045a98bc1f237b9ffefc4b28dab64cb29305e4a2a94875ae93b5224e4cc
+    image: lscr.io/linuxserver/sonarr:latest@sha256:cc6192b35a9e29b784f7ea5f5d0aed048efbecc31289283c502814c51cb56ec7
     container_name: sonarr
     healthcheck: {<<: *health, test: ["CMD", "curl", "-fs", "http://localhost:8989/ping"]}
     volumes:
@@ -138,20 +138,20 @@ services:
   # ---------------- Bazarr (legendas PT-BR) ----------------
   bazarr:
     <<: *linuxserver
-    image: lscr.io/linuxserver/bazarr:latest@sha256:fb0437897eaa7f96cf6ac42f795f8dcc208d34ec969eac5d366454e767304eb9
+    image: lscr.io/linuxserver/bazarr:latest@sha256:eadd15749fabef3d6a8e4c65488bf71ee4df82e16c8bc7a030abedb0078d3fdb
     container_name: bazarr
     healthcheck: {<<: *health, test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:6767/"]}
     volumes:
       - ${CONFIG_PATH}/bazarr:/config
       - ${MEDIA_PATH}:/media
     ports:
-      - "127.0.0.1:6767:6767"
+      - "127.0.0.1:6768:6767"
     mem_limit: 400m
 
   # ---------------- Seerr (pedidos; sucessor do Jellyseerr) ----------------
   # Mesma pasta de config do Jellyseerr: o banco migra sozinho no 1º início. Roda como UID 1000.
   seerr:
-    image: ghcr.io/seerr-team/seerr:latest@sha256:27602401178d54f1964442287b9f23f67a3fa2252645ee8065839ea1c3f69e45
+    image: ghcr.io/seerr-team/seerr:latest@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
     init: true
     container_name: seerr
     healthcheck: {<<: *health, test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:5055/api/v1/status"]}
@@ -187,6 +187,8 @@ services:
 
   # ---------------- Filebrowser (arquivos da mídia pelo navegador) ----------------
   filebrowser:
+    # Removido em 19/12/2026 (sem uso); o perfil impede que um `compose up` o recrie.
+    profiles: ["removido"]
     image: filebrowser/filebrowser:latest@sha256:a469ea076d4a1b4b1d86a41d130f2f536cd9da996a2b1fb39c0d7635f9d89b9a
     container_name: filebrowser
     networks: [homelab]
