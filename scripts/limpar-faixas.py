@@ -99,7 +99,11 @@ def main():
     so = sys.argv[sys.argv.index("--so") + 1] if "--so" in sys.argv else None
     idade = int(sys.argv[sys.argv.index("--min-idade-min") + 1]) if "--min-idade-min" in sys.argv else 15
     estado = json.load(open(ESTADO)) if os.path.exists(ESTADO) else {}
-    alvo = biblioteca()
+    try:
+        alvo = biblioteca()
+    except (OSError, ValueError) as e:   # 19/12/2026: Radarr/Sonarr parados (modo jogo, atualização) não são falha
+        print(f"Radarr/Sonarr fora do ar ({e}); tenta de novo no próximo ciclo")
+        return
     for caminho, (ol, anime) in sorted(alvo.items()):
         if so and so not in caminho: continue
         host = caminho.replace("/media", HOST, 1)
