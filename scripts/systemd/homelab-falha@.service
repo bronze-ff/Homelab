@@ -1,6 +1,7 @@
+# 19/12/2026: ntfy removido do debian; o "-" no ExecStart evita que a falha do aviso vire outra falha.
 [Unit]
 Description=Avisa no celular (ntfy, tópico casa-sistema) que %i falhou
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/curl -fsS -m 20 -H "Title: Home lab: %i falhou" -H "Priority: 4" -H "Tags: warning" -d "Detalhes: journalctl -u %i" http://127.0.0.1:2586/casa-sistema
+ExecStart=-/usr/bin/curl -fsS -m 20 -H "Title: Home lab: %i falhou" -H "Priority: 4" -H "Tags: warning" -d "Detalhes: journalctl -u %i" http://127.0.0.1:2586/casa-sistema
