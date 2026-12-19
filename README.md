@@ -302,6 +302,29 @@ Sonarr tem um tipo de série dedicado. Você **não precisa de outro container**
 
 ---
 
+## 🎮 Modo jogo (Windows, fora do WSL)
+
+[`scripts/windows/modo-jogo.ps1`](scripts/windows/modo-jogo.ps1) vigia o CS2 e o GTA VI (larp). Quando um deles
+abre, ele para qBittorrent, *arr e Seerr, pausa os timers que dependem deles (vigia, upgrades, limpeza de faixas e
+legendas) e devolve a memória do WSL ao Windows. O Jellyfin continua ligado. Dois minutos depois que o jogo fecha,
+religa o que tinha parado e chama [`scripts/liberar-indexadores.sh`](scripts/liberar-indexadores.sh).
+
+A cópia que roda fica em `C:\Users\filip\HomelabWSL\`. O log (`modo-jogo.log`) e o estado
+(`modo-jogo.estado.json`) ficam ao lado dela, e o `liberar-indexadores.sh` lê os dois de lá. Depois de mudar o
+script, copie a versão nova para cá.
+
+Para registrar a tarefa num Windows novo (roda no logon, sem janela):
+
+```powershell
+$acao = New-ScheduledTaskAction -Execute 'C:\Windows\System32\conhost.exe' -Argument '--headless C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Users\filip\HomelabWSL\modo-jogo.ps1"'
+$gatilho = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+$config = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName HomelabModoJogo -Action $acao -Trigger $gatilho -Settings $config
+```
+
+Para reiniciar o script, pare o processo `powershell.exe` que roda o `modo-jogo.ps1` e só então use
+`Start-ScheduledTask HomelabModoJogo`. O `Stop-ScheduledTask` sozinho não basta, porque fecha só o conhost.
+
 ## 🔧 Comandos úteis
 
 ```powershell
