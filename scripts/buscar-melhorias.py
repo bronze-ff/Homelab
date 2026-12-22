@@ -4,8 +4,14 @@ from datetime import datetime, timezone
 import json
 import subprocess
 import sys
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
+
+# Ao ligar o PC ou sair do modo jogo, os contêineres levam um tempo para responder.
+# Prazo somado dos dois serviços; tem de caber no TimeoutStartSec=5min da unidade.
+WAIT_SECONDS = 150
+RETRY_SECONDS = 5
 
 
 def run(api, service):
@@ -48,7 +54,7 @@ def run(api, service):
     return f"Busca iniciada: comando {command['id']}, itens {selected}"
 
 
-def connect(service, port):
+def open_api(service, port):
     key = ET.parse(f'/home/filippe/homelab-config/{service}/config.xml').getroot().findtext('ApiKey')
     container = json.loads(subprocess.check_output(['docker', 'inspect', service], text=True))[0]
     binding = container['NetworkSettings']['Ports'][f'{port}/tcp'][0]
@@ -64,11 +70,26 @@ def connect(service, port):
     return api
 
 
+def connect(service, port, deadline):
+    """Espera o serviço responder; depois do prazo, repassa o último erro."""
+    while True:
+        try:
+            api = open_api(service, port)
+            api('system/status')
+            return api
+        # Sem porta publicada (LookupError/TypeError), docker parado, conexão recusada ou resposta incompleta.
+        except (OSError, LookupError, TypeError, ValueError, subprocess.SubprocessError):
+            if time.monotonic() + RETRY_SECONDS > deadline:
+                raise
+            time.sleep(RETRY_SECONDS)
+
+
 def main():
     failed = False
+    deadline = time.monotonic() + WAIT_SECONDS
     for service, port in [('radarr', 7878), ('sonarr', 8989)]:
         try:
-            print(f'{service}: {run(connect(service, port), service)}', flush=True)
+            print(f'{service}: {run(connect(service, port, deadline), service)}', flush=True)
         except Exception as error:
             print(f'{service}: falha ao verificar melhorias: {error}', file=sys.stderr, flush=True)
             failed = True

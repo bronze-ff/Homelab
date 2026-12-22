@@ -447,7 +447,7 @@ Descomente no `docker-compose.yml` se quiser:
 
 ## Melhorias automáticas de filmes, séries e animes (27/10/2026)
 
-O timer `homelab-media-upgrades.timer` executa `scripts/buscar-melhorias.py` às 08h e 20h (America/Sao_Paulo), com atraso aleatório de até cinco minutos e recuperação de execução perdida ao ligar o WSL. Substitui o antigo timer exclusivo do Resident Evil e complementa o RSS nativo, inclusive para fontes sem RSS, como Torrentio.
+O timer `homelab-media-upgrades.timer` executa `scripts/buscar-melhorias.py` às 08h e 20h (America/Sao_Paulo), com atraso aleatório de até cinco minutos e recuperação de execução perdida ao ligar o WSL. Se o Radarr ou o Sonarr ainda estiverem subindo, o script espera até 150 segundos (somados) antes de registrar falha. Substitui o antigo timer exclusivo do Resident Evil e complementa o RSS nativo, inclusive para fontes sem RSS, como Torrentio.
 
 A rotina consulta a lista nativa **Wanted / Cutoff Unmet** do Radarr e do Sonarr. Processa até cinco filmes e vinte episódios por execução, priorizando os menos recentemente pesquisados. A paginação inclui toda a biblioteca; os próximos lotes avançam conforme o serviço registra as buscas. Séries e animes usam os IDs nativos de episódios do Sonarr, que cuida da numeração e busca apropriada de cada tipo. Novos títulos cadastrados e monitorados entram automaticamente quando têm arquivo abaixo da meta; não há lista fixa de títulos no script.
 

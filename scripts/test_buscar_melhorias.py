@@ -94,4 +94,27 @@ class ServiceIsolationTests(unittest.TestCase):
             self.assertEqual(connect.call_count, 2)
             self.assertEqual(run.call_args.args[1], 'sonarr')
 
+class WaitTests(unittest.TestCase):
+    def setUp(self):
+        self.now = 0
+        patcher = patch.multiple(upgrades.time, monotonic=lambda: self.now, sleep=self.sleep)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+    def sleep(self, seconds):
+        self.now += seconds
+    def test_waits_for_port_and_for_the_service_to_answer(self):
+        api = Mock(side_effect=[ConnectionResetError(104, 'reset'), {'version': '1'}])
+        with patch.object(upgrades, 'open_api', side_effect=[KeyError('7878/tcp'), api, api]) as opened:
+            self.assertIs(upgrades.connect('radarr', 7878, 150), api)
+        self.assertEqual(opened.call_count, 3)
+        api.assert_called_with('system/status')
+    def test_gives_up_at_the_deadline_with_the_last_error(self):
+        with patch.object(upgrades, 'open_api', side_effect=OSError('offline')):
+            with self.assertRaises(OSError): upgrades.connect('radarr', 7878, 150)
+        self.assertLessEqual(self.now, 150)
+    def test_ready_service_does_not_wait(self):
+        with patch.object(upgrades, 'open_api', return_value=Mock()):
+            upgrades.connect('sonarr', 8989, 150)
+        self.assertEqual(self.now, 0)
+
 if __name__ == '__main__': unittest.main()
